@@ -1,1 +1,3 @@
-node_modules/
+recipe-api/node_modules/
+
+recipe-frontend/node_modules/
