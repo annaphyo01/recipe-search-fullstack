@@ -1,0 +1,323 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: Recipe Search and Management API
+  description: API for managing recipes, ingredients, and meal plans with HATEOAS.
+  contact:
+    name: Shwe Ye Phyo
+    email: phyos2@coventry.ac.uk
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://unitcontact-cinemaoptic-3000.codio-box.uk
+    description: Codio Deployment
+
+tags:
+  - name: Users
+  - name: Recipes
+  - name: Ingredients
+  - name: MealPlans
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Link:
+      type: object
+      properties:
+        rel: { type: string }
+        href: { type: string, format: uri }
+        method: { type: string, enum: [GET, POST, PUT, DELETE] }
+
+    Recipe:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        ingredients: { type: string }
+        instructions: { type: string }
+        user_id: { type: integer }
+        created_at: { type: string, format: date-time }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/Link' }
+
+    Ingredient:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { type: string }
+        calories: { type: number }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/Link' }
+
+    MealPlan:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        notes: { type: string }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/Link' }
+
+    Auth:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    Register:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string }
+        email: { type: string, format: email }
+        password: { type: string }
+
+security:
+  - bearerAuth: []
+
+paths:
+
+  /register:
+    post:
+      tags: [Users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Register' }
+      responses:
+        '201': { description: User registered successfully }
+        '400': { description: User already exists }
+
+  /login:
+    post:
+      tags: [Users]
+      summary: Login and get JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Auth' }
+      responses:
+        '200': { description: Login successful with JWT token }
+        '401': { description: Invalid credentials }
+
+  /recipes:
+    get:
+      tags: [Recipes]
+      summary: Get all recipes
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: A list of recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recipe' }
+
+    post:
+      tags: [Recipes]
+      summary: Create a recipe (admin only)
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Recipe' }
+      responses:
+        '201': { description: Recipe created with HATEOAS links }
+        '403': { description: Forbidden - Admin only }
+
+  /recipes/search:
+    get:
+      tags: [Recipes]
+      summary: Search recipes by name
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching recipes 
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recipe' }
+
+  /recipes/{id}:
+    get:
+      tags: [Recipes]
+      summary: Get a recipe by ID
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric id of the user
+          schema: { type: integer }
+      responses:
+        '200': { description: Recipe details, content: { application/json: { schema: { $ref: '#/components/schemas/Recipe' } } } }
+        '404': { description: Recipe not found }
+
+    put:
+      tags: [Recipes]
+      summary: Update recipe by ID (admin only)
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Recipe' }
+      responses:
+        '200': { description: Recipe updated }
+        '403': { description: Forbidden - Admin only }
+
+    delete:
+      tags: [Recipes]
+      summary: Delete recipe by ID (admin only)
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Recipe deleted }
+        '403': { description: Forbidden - Admin only }
+
+  /ingredients:
+    get:
+      tags: [Ingredients]
+      summary: Get all ingredients
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: List of ingredients
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Ingredient' }
+
+    post:
+      tags: [Ingredients]
+      summary: Create ingredient (admin only)
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Ingredient' }
+      responses:
+        '201': { description: Ingredient created }
+
+  /ingredients/{id}:
+    put:
+      tags: [Ingredients]
+      summary: Update ingredient by ID (admin only)
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric id of the ingredients
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Ingredient' }
+      responses:
+        '200': { description: Ingredient updated }
+
+    delete:
+      tags: [Ingredients]
+      summary: Delete ingredient by ID (admin only)
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Ingredient deleted }
+
+  /mealplans:
+    get:
+      tags: [MealPlans]
+      summary: Get all meal plans
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: A list of meal plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MealPlan' }
+
+    post:
+      tags: [MealPlans]
+      summary: Create meal plan
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealPlan' }
+      responses:
+        '201': { description: Meal plan created }
+
+  /mealplans/{id}:
+    put:
+      tags: [MealPlans]
+      summary: Update meal plan by ID
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealPlan' }
+      responses:
+        '200': { description: Meal plan updated }
+
+    delete:
+      tags: [MealPlans]
+      summary: Delete meal plan by ID
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Meal plan deleted }
